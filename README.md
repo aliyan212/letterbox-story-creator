@@ -15,7 +15,8 @@ your browser — your cover image never leaves your device.
 
 ## Use it
 
-1. Open the live site: https://aliyan212.github.io/letterbox-story-creator/ — or open `index.html` in any browser.
+1. Open `index.html` in any browser (or open the GitHub Pages deployment:
+   https://aliyan212.github.io/letterbox-story-creator/).
 2. Fill in the film title, year, stars, and the best line from your
    review. Set your Letterboxd username.
 3. Add the movie cover: tap the cover box to choose a file, drag and
@@ -27,7 +28,13 @@ your browser — your cover image never leaves your device.
    - The cover appears as a poster in the top-right of the slide.
      Untick **Show the cover inside the slide** to hide it, or use the
      **Cover size** slider to resize it.
-4. Click **Download slide (PNG)**.
+4. Paste your Letterboxd review URL and use **Copy review URL** when
+   Instagram asks for the Link sticker.
+5. Click **Download slide (PNG)**. The number in the top label then
+   moves to the next one (01 → 02), and **New film** clears the title,
+   quote and cover for the next slide. Your username, label and
+   settings are remembered on your device. Long titles and quotes
+   shrink automatically to fit.
 
 ## Put it on Instagram
 

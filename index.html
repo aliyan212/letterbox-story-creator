@@ -13,6 +13,7 @@ canvas{width:100%;height:auto;border-radius:14px;background:#000}
 h1{font-size:24px} p{color:#aebfc7;line-height:1.5}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 input[type=color]{height:48px;padding:4px}
+.secondary{background:#232c34;color:#eef2f4;margin-top:10px}
 .drop{border:2px dashed #33404a;border-radius:14px;padding:18px;text-align:center;color:#aebfc7;cursor:pointer}
 .drop.over{border-color:#00e054;color:#fff}
 .drop img{max-width:110px;border-radius:8px;display:block;margin:10px auto 0}
@@ -30,7 +31,8 @@ Angels</textarea>
 <div><label>Year</label><input id="year" value="1995"></div>
 <div><label>Stars</label><select id="stars">
 <option>★★★★★</option><option selected>★★★★½</option><option>★★★★</option>
-<option>★★★½</option><option>★★★</option></select></div>
+<option>★★★½</option><option>★★★</option><option>★★½</option><option>★★</option>
+<option>★½</option><option>★</option><option>½</option><option value="">no rating</option></select></div>
 </div>
 <label>Your best review line</label>
 <textarea id="quote" rows="3">"What a lonely world full of people around us."</textarea>
@@ -52,7 +54,13 @@ Angels</textarea>
 <label>Cover size</label>
 <input type="range" id="coverSize" min="180" max="380" value="280">
 <label>Pill text</label><input id="pill" value="Read the full review">
+<label>Review URL (for the Instagram Link sticker)</label>
+<input id="reviewUrl" placeholder="https://letterboxd.com/you/film/...">
+<button class="secondary" id="copyUrl">Copy review URL</button>
+<p class="small" id="copyNote"></p>
 <button id="dl">Download slide (PNG)</button>
+<button class="secondary" id="newFilm">New film (clear title, quote &amp; cover)</button>
+<p class="small">Your username, label and settings are remembered on this device. After a download, the number in the top label moves to the next one (01 → 02) so a top-10 set stays in order.</p>
 </div>
 <div><canvas id="c" width="1080" height="1920"></canvas></div>
 </div>
@@ -96,14 +104,24 @@ function draw(){
   x.fillText(($('username').value||'you')+' on Letterboxd',110,300);
   x.fillStyle=$('accent').value;x.font='36px system-ui,sans-serif';
   x.fillText($('label').value,110,375);
-  x.fillStyle='#fff';x.font='bold 92px system-ui,sans-serif';
+  x.fillStyle='#fff';
+  const titleLines=$('title').value.split('\n');
+  let titleSize=92;
+  x.font='bold '+titleSize+'px system-ui,sans-serif';
+  while(titleSize>48&&Math.max(...titleLines.map(l=>x.measureText(l).width))>860){
+    titleSize-=6;x.font='bold '+titleSize+'px system-ui,sans-serif';
+  }
   let y=610;
-  for(const line of $('title').value.split('\n')){x.fillText(line,110,y);y+=102}
+  for(const line of titleLines){x.fillText(line,110,y);y+=Math.round(titleSize*1.11)}
   x.fillStyle=$('accent').value;x.font='46px system-ui,sans-serif';
   x.fillText($('year').value+'   '+$('stars').value,110,Math.max(y+40,845));
-  x.fillStyle='#e6ebee';x.font='300 56px system-ui,sans-serif';
+  x.fillStyle='#e6ebee';
+  let quoteSize=56,quoteLines;
+  do{x.font='300 '+quoteSize+'px system-ui,sans-serif';
+     quoteLines=wrap($('quote').value,820);quoteSize-=4;
+  }while(quoteLines.length>5&&quoteSize>=36);
   y=1070;
-  for(const line of wrap($('quote').value,820)){x.fillText(line,110,y);y+=76}
+  for(const line of quoteLines){x.fillText(line,110,y);y+=Math.round((quoteSize+4)*1.36)}
   const pill=$('pill').value;
   x.font='42px system-ui,sans-serif';
   const pw=x.measureText(pill).width+80;
@@ -180,10 +198,40 @@ document.addEventListener('paste',e=>{
   const item=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith('image/'));
   if(item)loadCover(item.getAsFile());
 });
+// remember the boring bits on this device
+const remembered=['username','label','pill','showCover','coverSize'];
+try{
+  const saved=JSON.parse(localStorage.getItem('letterbox-story-creator')||'{}');
+  remembered.forEach(id=>{if(id in saved){const el=$(id);
+    if(el.type==='checkbox')el.checked=saved[id];else el.value=saved[id];}});
+}catch(e){}
+function remember(){
+  try{const out={};remembered.forEach(id=>{const el=$(id);
+    out[id]=el.type==='checkbox'?el.checked:el.value;});
+    localStorage.setItem('letterbox-story-creator',JSON.stringify(out));}catch(e){}
+}
+remembered.forEach(id=>$(id).addEventListener('input',remember));
 draw();
 $('dl').onclick=()=>{
   const a=document.createElement('a');
   a.download=($('title').value.replace(/\s+/g,'_').toLowerCase()||'cinema')+'.png';
   a.href=c.toDataURL('image/png');a.click();
+  // move top label to the next number: 01 -> 02
+  $('label').value=$('label').value.replace(/(\d+)(?!.*\d)/,(m,n)=>
+    String(+n+1).padStart(n.length,'0'));
+  remember();draw();
+};
+$('copyUrl').onclick=async()=>{
+  const url=$('reviewUrl').value.trim();
+  if(!url){$('copyNote').textContent='Paste your Letterboxd review URL first.';return}
+  try{await navigator.clipboard.writeText(url);
+    $('copyNote').textContent='Copied. Paste it into the Instagram Link sticker.';
+  }catch(e){$('copyNote').textContent='Copy failed — select the URL and copy it manually.'}
+};
+$('newFilm').onclick=()=>{
+  ['title','year','quote','reviewUrl'].forEach(id=>$(id).value='');
+  coverImg=null;$('coverPreview').style.display='none';
+  $('swatches').innerHTML='';$('copyNote').textContent='';
+  $('title').focus();draw();
 };
 </script></body></html>
