@@ -64,6 +64,10 @@ Angels</textarea>
 <input id="reviewUrl" placeholder="https://letterboxd.com/you/film/...">
 <button class="secondary" id="copyUrl">Copy review URL</button>
 <p class="small" id="copyNote"></p>
+<label>Story song (not printed on the slide — just your note)</label>
+<input id="storySong" placeholder="Artist — Song">
+<button class="secondary" id="copySong">Copy song name</button>
+<p class="small"><b>Posting:</b> the white pill on the slide is only a picture, it is not clickable by itself. In Instagram, add a <b>Link sticker</b>, paste the review URL, set its text to the pill text, and drag it exactly over the white pill. Add the song with the <b>Music sticker</b>. Then the pill area really taps through to your review.</p>
 <button id="dl">Download slide (PNG)</button>
 <button class="secondary" id="newFilm">New film (clear title, quote &amp; cover)</button>
 <p class="small">Your username, label and settings are remembered on this device. After a download, the number in the top label moves to the next one (01 → 02) so a top-10 set stays in order.</p>
@@ -251,8 +255,15 @@ $('copyUrl').onclick=async()=>{
     $('copyNote').textContent='Copied. Paste it into the Instagram Link sticker.';
   }catch(e){$('copyNote').textContent='Copy failed — select the URL and copy it manually.'}
 };
+$('copySong').onclick=async()=>{
+  const song=$('storySong').value.trim();
+  if(!song){$('copyNote').textContent='Type the story song first.';return}
+  try{await navigator.clipboard.writeText(song);
+    $('copyNote').textContent='Song copied. Search it in Instagram\'s Music sticker.';
+  }catch(e){$('copyNote').textContent='Copy failed — select the song name and copy it manually.'}
+};
 $('newFilm').onclick=()=>{
-  ['title','year','quote','reviewUrl'].forEach(id=>$(id).value='');
+  ['title','year','quote','reviewUrl','storySong'].forEach(id=>$(id).value='');
   coverImg=null;$('coverPreview').style.display='none';
   $('swatches').innerHTML='';$('copyNote').textContent='';
   $('title').focus();draw();
