@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>letterbox-story-creator</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#14181c;color:#eef2f4;margin:0;padding:20px}
+.wrap{max-width:900px;margin:auto;display:grid;grid-template-columns:1fr 320px;gap:24px}
+@media(max-width:700px){.wrap{grid-template-columns:1fr}}
+label{display:block;margin:14px 0 6px;color:#aebfc7;font-size:14px}
+input,textarea,select{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #33404a;background:#1d242b;color:#fff;font-size:16px}
+button{margin-top:20px;width:100%;padding:16px;border:0;border-radius:999px;background:#00e054;color:#08130b;font-size:17px;font-weight:700;cursor:pointer}
+canvas{width:100%;height:auto;border-radius:14px;background:#000}
+h1{font-size:24px} p{color:#aebfc7;line-height:1.5}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input[type=color]{height:48px;padding:4px}
+.drop{border:2px dashed #33404a;border-radius:14px;padding:18px;text-align:center;color:#aebfc7;cursor:pointer}
+.drop.over{border-color:#00e054;color:#fff}
+.drop img{max-width:110px;border-radius:8px;display:block;margin:10px auto 0}
+.swatches{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.sw{width:42px;height:42px;border-radius:10px;border:2px solid #33404a;cursor:pointer;padding:0;margin:0}
+.small{font-size:13px;color:#8fa3ad}</style></head><body>
+<div class="wrap">
+<div>
+<h1>letterbox-story-creator</h1>
+<p>Type the film, pick colours from its cover, download. Post as a story, add a Link sticker over the white pill with your Letterboxd review URL, then add to the <b>cinema</b> highlight. No need to ask anyone.</p>
+<label>Film title (use Enter for a second line)</label>
+<textarea id="title" rows="2">Fallen
+Angels</textarea>
+<div class="row">
+<div><label>Year</label><input id="year" value="1995"></div>
+<div><label>Stars</label><select id="stars">
+<option>★★★★★</option><option selected>★★★★½</option><option>★★★★</option>
+<option>★★★½</option><option>★★★</option></select></div>
+</div>
+<label>Your best review line</label>
+<textarea id="quote" rows="3">"What a lonely world full of people around us."</textarea>
+<label>Letterboxd username</label><input id="username" value="alieon22">
+<label>Top label</label><input id="label" value="top 10  ·  01">
+<label>Movie cover — colours picked automatically</label>
+<div class="drop" id="drop">Tap to choose the cover image,<br>drag &amp; drop it here, or paste it (Ctrl/Cmd+V)
+<img id="coverPreview" alt="" style="display:none"></div>
+<input type="file" id="coverFile" accept="image/*" style="display:none">
+<div class="swatches" id="swatches"></div>
+<p class="small" id="colorNote">Upload a cover and the main colour, second colour and dark background set themselves. Tap a swatch to use it as the main colour. You can still adjust manually below.</p>
+<div class="row">
+<div><label>Cover colour 1 (main)</label><input type="color" id="accent" value="#00e078"></div>
+<div><label>Cover colour 2</label><input type="color" id="accent2" value="#40bcf4"></div>
+</div>
+<label>Background (dark version of cover)</label><input type="color" id="bg" value="#0c120e">
+<label style="display:flex;gap:10px;align-items:center;color:#eef2f4">
+<input type="checkbox" id="showCover" checked style="width:auto"> Show the cover inside the slide (top-right poster)</label>
+<label>Cover size</label>
+<input type="range" id="coverSize" min="180" max="380" value="280">
+<label>Pill text</label><input id="pill" value="Read the full review">
+<button id="dl">Download slide (PNG)</button>
+</div>
+<div><canvas id="c" width="1080" height="1920"></canvas></div>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const $=id=>document.getElementById(id);
+function wrap(text,max){
+  const words=text.split(/\s+/);let lines=[],line='';
+  for(const w of words){const t=line?line+' '+w:w;
+    if(x.measureText(t).width>max&&line){lines.push(line);line=w}else line=t}
+  if(line)lines.push(line);return lines;
+}
+let coverImg=null;
+function drawCover(){
+  if(!coverImg||!$('showCover').checked)return;
+  const w=+$('coverSize').value,h=Math.round(w*1.5),px=1080-110-w,py=170,r=24;
+  x.save();
+  x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=36;x.shadowOffsetY=14;
+  x.beginPath();x.roundRect(px,py,w,h,r);x.fillStyle='#000';x.fill();
+  x.restore();
+  x.save();
+  x.beginPath();x.roundRect(px,py,w,h,r);x.clip();
+  // centre-crop the cover to poster shape (2:3), no stretching
+  const scale=Math.max(w/coverImg.width,h/coverImg.height);
+  const dw=coverImg.width*scale,dh=coverImg.height*scale;
+  x.drawImage(coverImg,px+(w-dw)/2,py+(h-dh)/2,dw,dh);
+  x.restore();
+  x.beginPath();x.roundRect(px,py,w,h,r);
+  x.strokeStyle=$('accent').value;x.lineWidth=4;x.stroke();
+}
+function draw(){
+  const W=1080,H=1920;
+  x.fillStyle=$('bg').value;x.fillRect(0,0,W,H);
+  x.fillStyle=$('accent').value;x.fillRect(0,0,W,18);
+  x.fillStyle=$('accent2').value;x.fillRect(0,18,W/2,12);
+  drawCover();
+  const dots=['#00e054','#ff8000','#40bcf4'];
+  dots.forEach((col,i)=>{x.fillStyle=col;x.beginPath();x.arc(130+i*56,200,20,0,7);x.fill()});
+  x.textBaseline='alphabetic';
+  x.fillStyle='#aebfc7';x.font='38px system-ui,sans-serif';
+  x.fillText(($('username').value||'you')+' on Letterboxd',110,300);
+  x.fillStyle=$('accent').value;x.font='36px system-ui,sans-serif';
+  x.fillText($('label').value,110,375);
+  x.fillStyle='#fff';x.font='bold 92px system-ui,sans-serif';
+  let y=610;
+  for(const line of $('title').value.split('\n')){x.fillText(line,110,y);y+=102}
+  x.fillStyle=$('accent').value;x.font='46px system-ui,sans-serif';
+  x.fillText($('year').value+'   '+$('stars').value,110,Math.max(y+40,845));
+  x.fillStyle='#e6ebee';x.font='300 56px system-ui,sans-serif';
+  y=1070;
+  for(const line of wrap($('quote').value,820)){x.fillText(line,110,y);y+=76}
+  const pill=$('pill').value;
+  x.font='42px system-ui,sans-serif';
+  const pw=x.measureText(pill).width+80;
+  x.fillStyle='#fff';x.beginPath();x.roundRect(110,1500,pw,100,50);x.fill();
+  x.fillStyle='#141414';x.fillText(pill,150,1565);
+}
+document.querySelectorAll('input,textarea,select').forEach(el=>el.addEventListener('input',draw));
+
+// --- automatic colour picking from the cover image ---
+const hex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+function hsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
+  if(mx===mn)return[0,0,l];const d=mx-mn,s=l>.5?d/(2-mx-mn):d/(mx+mn);
+  let h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;return[h*60,s,l]}
+function extractColors(img){
+  const s=120,cn=document.createElement('canvas');cn.width=s;cn.height=Math.max(1,Math.round(s*img.height/img.width));
+  const cx=cn.getContext('2d');cx.drawImage(img,0,0,cn.width,cn.height);
+  const data=cx.getImageData(0,0,cn.width,cn.height).data,buckets=new Map();
+  for(let i=0;i<data.length;i+=16){ // every 4th pixel
+    const r=data[i],g=data[i+1],b=data[i+2];
+    const key=[r,g,b].map(v=>Math.round(v/32)).join(',');
+    const cur=buckets.get(key)||{r:0,g:0,b:0,n:0};
+    cur.r+=r;cur.g+=g;cur.b+=b;cur.n++;buckets.set(key,cur);
+  }
+  const cols=[...buckets.values()].map(v=>{
+    const r=v.r/v.n,g=v.g/v.n,b=v.b/v.n,[h,sat,l]=hsl(r,g,b);
+    // favour common, colourful, mid-bright colours; skip near-black/white/grey for accents
+    const score=v.n*(0.25+sat)*(l>0.08&&l<0.92?1:0.15);
+    return{r,g,b,h,sat,l,n:v.n,score,hex:hex(r,g,b)};
+  }).sort((a,b)=>b.score-a.score);
+  const picked=[];
+  for(const col of cols){
+    if(picked.length>=6)break;
+    if(picked.every(p=>Math.min(Math.abs(p.h-col.h),360-Math.abs(p.h-col.h))>35||Math.abs(p.l-col.l)>0.35))picked.push(col);
+  }
+  return{cols,picked};
+}
+function applyCover(img){
+  const{cols,picked}=extractColors(img);
+  if(!picked.length)return;
+  const main=picked[0],second=picked[1]||picked[0];
+  // background: darkest common colour, darkened a bit; fall back to darkened main
+  const dark=[...cols].sort((a,b)=>b.n-a.n).find(c=>c.l<0.35);
+  const bg=dark?hex(dark.r*0.55,dark.g*0.55,dark.b*0.55):hex(main.r*0.18,main.g*0.18,main.b*0.18);
+  // brighten accent if too dark to read on the background
+  const boost=c=>{const f=c.l<0.35?1.7:1;return hex(c.r*f,c.g*f,c.b*f)};
+  $('accent').value=boost(main);$('accent2').value=boost(second);$('bg').value=bg;
+  const sw=$('swatches');sw.innerHTML='';
+  picked.forEach(c=>{
+    const b=document.createElement('button');b.className='sw';b.style.background=c.hex;
+    b.title=c.hex+' — tap to use as main colour';
+    b.onclick=()=>{$('accent').value=boost(c);draw()};
+    sw.appendChild(b);
+  });
+  $('colorNote').textContent='Colours picked from your cover: main '+$('accent').value+', second '+$('accent2').value+', background '+bg+'. Tap a swatch to change the main colour, or adjust manually below.';
+  draw();
+}
+function loadCover(file){
+  if(!file||!file.type.startsWith('image/'))return;
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{
+    coverImg=img;
+    const prev=$('coverPreview');prev.src=url;prev.style.display='block';
+    try{applyCover(img)}catch(e){$('colorNote').textContent='Could not read colours from that image — pick them manually below.'}
+  };
+  img.src=url;
+}
+const drop=$('drop'),fileInput=$('coverFile');
+drop.onclick=()=>fileInput.click();
+fileInput.onchange=()=>loadCover(fileInput.files[0]);
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>loadCover(e.dataTransfer.files[0]));
+document.addEventListener('paste',e=>{
+  const item=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith('image/'));
+  if(item)loadCover(item.getAsFile());
+});
+draw();
+$('dl').onclick=()=>{
+  const a=document.createElement('a');
+  a.download=($('title').value.replace(/\s+/g,'_').toLowerCase()||'cinema')+'.png';
+  a.href=c.toDataURL('image/png');a.click();
+};
+</script></body></html>

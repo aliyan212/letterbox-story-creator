@@ -1,0 +1,56 @@
+# letterbox-story-creator
+
+A small, single-file tool for making Instagram highlight slides for films
+you have reviewed on Letterboxd.
+
+Type the film, drop in its cover, and it builds a standard
+Letterboxd-style 1080×1920 story slide: title, year, your star rating,
+your best review line, colours picked automatically from the cover, and
+the cover itself as a poster inside the slide. Download the PNG, post it
+as a story with a Link sticker to your full review, and add it to a
+`cinema` highlight.
+
+No account, no build step, no dependencies. Everything runs locally in
+your browser — your cover image never leaves your device.
+
+## Use it
+
+1. Open `index.html` in any browser (or open the GitHub Pages deployment).
+2. Fill in the film title, year, stars, and the best line from your
+   review. Set your Letterboxd username.
+3. Add the movie cover: tap the cover box to choose a file, drag and
+   drop it, or copy an image and paste with Ctrl/Cmd+V.
+   - The main colour, second colour, and dark background are picked
+     automatically from the cover.
+   - Tap any colour swatch to use that colour as the main colour, or
+     adjust the colours manually.
+   - The cover appears as a poster in the top-right of the slide.
+     Untick **Show the cover inside the slide** to hide it, or use the
+     **Cover size** slider to resize it.
+4. Click **Download slide (PNG)**.
+
+## Put it on Instagram
+
+1. Post the downloaded slide as a story.
+2. Tap the sticker icon → **Link**, paste your Letterboxd review URL,
+   and set the sticker text to *Read the full review*.
+3. Drag the link sticker over the white pill on the slide.
+4. Share the story, then add it to your `cinema` highlight.
+
+The link sticker has to be added while posting the story — it cannot be
+added later inside the highlight. Once added, it stays clickable in the
+highlight.
+
+## Design
+
+Deliberately standard: plain dark background, normal fonts, left-aligned
+text, Letterboxd's three dots, and colours taken from each film's cover.
+One layout for every film, so a whole highlight looks consistent.
+
+## Files
+
+- `index.html` — the whole app (HTML, CSS, and JavaScript in one file)
+
+## License
+
+MIT — see [LICENSE](LICENSE).
