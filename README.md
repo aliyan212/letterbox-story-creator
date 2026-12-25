@@ -15,7 +15,7 @@ your browser — your cover image never leaves your device.
 
 ## Use it
 
-1. Open `index.html` in any browser (or open the GitHub Pages deployment).
+1. Open the live site: https://aliyan212.github.io/letterbox-story-creator/ — or open `index.html` in any browser.
 2. Fill in the film title, year, stars, and the best line from your
    review. Set your Letterboxd username.
 3. Add the movie cover: tap the cover box to choose a file, drag and
