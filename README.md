@@ -26,8 +26,12 @@ your browser — your cover image never leaves your device.
    on top and the form below it.
    - The main colour, second colour, and dark background are picked
      automatically from the cover.
-   - Tap any colour swatch to use that colour as the main colour, or
-     adjust the colours manually.
+   - Tap a colour swatch to apply it to Main, Second or Background
+     (choose with the buttons above the swatches). There are also
+     one-tap preset palettes, Shuffle / Reset for the cover colours,
+     hex fields next to each colour, and a Lock colours tickbox so a
+     new cover does not overwrite colours you set yourself. Colours
+     are remembered on your device.
    - The cover appears as a poster in the top-right of the slide.
      Untick **Show the cover inside the slide** to hide it, or use the
      **Cover size** slider to resize it.

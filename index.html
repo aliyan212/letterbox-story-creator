@@ -18,6 +18,13 @@ h1{font-size:24px} p{color:#aebfc7;line-height:1.5}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 input[type=color]{height:48px;padding:4px}
 .secondary{background:#232c34;color:#eef2f4;margin-top:10px}
+.seg{display:flex;gap:8px;margin-top:10px}
+.seg button{margin:0;padding:10px;background:#232c34;color:#aebfc7;font-size:14px}
+.seg button.on{background:#00e054;color:#08130b}
+.hexrow{display:flex;gap:8px;align-items:center}
+.hexrow input[type=color]{width:64px;flex:none}
+.hexrow input[type=text]{font-family:monospace;text-transform:uppercase}
+.preset{width:52px;height:52px;border-radius:12px;border:2px solid #33404a;cursor:pointer;padding:0;margin:0}
 .drop{border:2px dashed #33404a;border-radius:14px;padding:18px;text-align:center;color:#aebfc7;cursor:pointer}
 .drop.over{border-color:#00e054;color:#fff}
 .drop img{max-width:110px;border-radius:8px;display:block;margin:10px auto 0}
@@ -48,13 +55,25 @@ Angels</textarea>
 <input type="file" id="coverFile" accept="image/*" style="display:none">
 <button class="secondary" id="pasteCover">Paste cover from clipboard</button>
 <p class="small" id="pasteNote">On mobile: copy the cover image first (long-press → Copy), then tap this button.</p>
+<div class="seg" id="swatchTarget">
+<button data-target="accent" class="on">Tap swatch → Main</button>
+<button data-target="accent2">Second</button>
+<button data-target="bg">Background</button></div>
 <div class="swatches" id="swatches"></div>
+<label>Or one-tap palettes</label>
+<div class="swatches" id="presets"></div>
+<div class="seg">
+<button id="shufflePalette">Shuffle cover colours</button>
+<button id="resetPalette">Reset to cover colours</button></div>
+<label style="display:flex;gap:10px;align-items:center;color:#eef2f4">
+<input type="checkbox" id="lockColors" style="width:auto"> Lock colours (new covers won't change them)</label>
 <p class="small" id="colorNote">Upload a cover and the main colour, second colour and dark background set themselves. Tap a swatch to use it as the main colour. You can still adjust manually below.</p>
 <div class="row">
-<div><label>Cover colour 1 (main)</label><input type="color" id="accent" value="#00e078"></div>
-<div><label>Cover colour 2</label><input type="color" id="accent2" value="#40bcf4"></div>
+<div><label>Main colour</label><div class="hexrow"><input type="color" id="accent" value="#00e078"><input type="text" id="accentHex" value="#00E078" maxlength="7"></div></div>
+<div><label>Second colour</label><div class="hexrow"><input type="color" id="accent2" value="#40bcf4"><input type="text" id="accent2Hex" value="#40BCF4" maxlength="7"></div></div>
 </div>
-<label>Background (dark version of cover)</label><input type="color" id="bg" value="#0c120e">
+<label>Background</label><div class="hexrow"><input type="color" id="bg" value="#0c120e"><input type="text" id="bgHex" value="#0C120E" maxlength="7"></div>
+<p class="small" id="contrastNote"></p>
 <label style="display:flex;gap:10px;align-items:center;color:#eef2f4">
 <input type="checkbox" id="showCover" checked style="width:auto"> Show the cover inside the slide (top-right poster)</label>
 <label>Cover size</label>
@@ -141,6 +160,47 @@ function draw(){
 }
 document.querySelectorAll('input,textarea,select').forEach(el=>el.addEventListener('input',draw));
 
+// --- colour controls: presets, swatch target, hex fields ---
+let swatchTarget='accent',coverPalette=null,pickedColors=[];
+const presets=[
+ {name:'Letterboxd',accent:'#00e054',accent2:'#40bcf4',bg:'#14181c'},
+ {name:'Night lights',accent:'#ffb347',accent2:'#ff6b35',bg:'#160f0a'},
+ {name:'Blooms',accent:'#ff7eb6',accent2:'#ffd166',bg:'#1a0f16'},
+ {name:'Sea',accent:'#2dd4bf',accent2:'#38bdf8',bg:'#08161a'},
+ {name:'Mono',accent:'#ffffff',accent2:'#9aa7b1',bg:'#101214'},
+ {name:'Wine',accent:'#e5484d',accent2:'#f5c518',bg:'#180b0d'}];
+function setColors(a,a2,bg){$('accent').value=a;$('accent2').value=a2;$('bg').value=bg;syncHex();remember();draw()}
+function syncHex(){['accent','accent2','bg'].forEach(id=>$(id+'Hex').value=$(id).value.toUpperCase());
+  // simple contrast check: main colour vs background brightness
+  const lum=h=>{const n=parseInt(h.slice(1),16);return(0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))/255};
+  $('contrastNote').textContent=Math.abs(lum($('accent').value)-lum($('bg').value))<0.25
+    ?'Careful: main colour is close to the background, text may be hard to read.':'';
+}
+['accent','accent2','bg'].forEach(id=>{
+  $(id).addEventListener('input',()=>{syncHex();remember()});
+  $(id+'Hex').addEventListener('change',e=>{
+    let v=e.target.value.trim();if(!v.startsWith('#'))v='#'+v;
+    if(/^#[0-9a-fA-F]{6}$/.test(v)){$(id).value=v;syncHex();remember();draw()}
+    else syncHex();
+  });
+});
+document.querySelectorAll('#swatchTarget button').forEach(b=>b.onclick=()=>{
+  swatchTarget=b.dataset.target;
+  document.querySelectorAll('#swatchTarget button').forEach(x=>x.classList.toggle('on',x===b));
+});
+presets.forEach(pr=>{
+  const b=document.createElement('button');b.className='preset';b.title=pr.name;
+  b.style.background='linear-gradient(135deg,'+pr.accent+' 0 45%,'+pr.accent2+' 45% 70%,'+pr.bg+' 70%)';
+  b.onclick=()=>setColors(pr.accent,pr.accent2,pr.bg);
+  $('presets').appendChild(b);
+});
+$('resetPalette').onclick=()=>{if(coverPalette)setColors(coverPalette.accent,coverPalette.accent2,coverPalette.bg)};
+$('shufflePalette').onclick=()=>{
+  if(pickedColors.length<2)return;
+  const pick=()=>pickedColors[Math.floor(Math.random()*pickedColors.length)];
+  const a=pick();let b2=pick();if(b2===a)b2=pickedColors[(pickedColors.indexOf(a)+1)%pickedColors.length];
+  setColors(a,b2,coverPalette?coverPalette.bg:$('bg').value);
+};
 // --- automatic colour picking from the cover image ---
 const hex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
 function hsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
@@ -178,15 +238,18 @@ function applyCover(img){
   const bg=dark?hex(dark.r*0.55,dark.g*0.55,dark.b*0.55):hex(main.r*0.18,main.g*0.18,main.b*0.18);
   // brighten accent if too dark to read on the background
   const boost=c=>{const f=c.l<0.35?1.7:1;return hex(c.r*f,c.g*f,c.b*f)};
-  $('accent').value=boost(main);$('accent2').value=boost(second);$('bg').value=bg;
+  coverPalette={accent:boost(main),accent2:boost(second),bg:bg};
+  pickedColors=picked.map(c=>boost(c));
+  if(!$('lockColors').checked){$('accent').value=coverPalette.accent;
+    $('accent2').value=coverPalette.accent2;$('bg').value=bg;syncHex();remember();}
   const sw=$('swatches');sw.innerHTML='';
   picked.forEach(c=>{
     const b=document.createElement('button');b.className='sw';b.style.background=c.hex;
-    b.title=c.hex+' — tap to use as main colour';
-    b.onclick=()=>{$('accent').value=boost(c);draw()};
+    b.title=c.hex+' — tap to apply to the selected colour';
+    b.onclick=()=>{$(swatchTarget).value=swatchTarget==='bg'?hex(c.r*0.4,c.g*0.4,c.b*0.4):boost(c);syncHex();remember();draw()};
     sw.appendChild(b);
   });
-  $('colorNote').textContent='Colours picked from your cover: main '+$('accent').value+', second '+$('accent2').value+', background '+bg+'. Tap a swatch to change the main colour, or adjust manually below.';
+  $('colorNote').textContent=$('lockColors').checked?'Colours are locked, so the cover did not change them. Tap a swatch or Reset to use the cover colours.':'Colours picked from your cover and remembered. Tap a swatch to apply it to Main, Second or Background.';
   draw();
 }
 function loadCover(file){
@@ -226,7 +289,7 @@ $('pasteCover').onclick=async()=>{
   }
 };
 // remember the boring bits on this device
-const remembered=['username','label','pill','showCover','coverSize'];
+const remembered=['username','label','pill','showCover','coverSize','accent','accent2','bg','lockColors'];
 try{
   const saved=JSON.parse(localStorage.getItem('letterbox-story-creator')||'{}');
   remembered.forEach(id=>{if(id in saved){const el=$(id);
@@ -238,7 +301,7 @@ function remember(){
     localStorage.setItem('letterbox-story-creator',JSON.stringify(out));}catch(e){}
 }
 remembered.forEach(id=>$(id).addEventListener('input',remember));
-draw();
+syncHex();draw();
 $('dl').onclick=()=>{
   const a=document.createElement('a');
   a.download=($('title').value.replace(/\s+/g,'_').toLowerCase()||'cinema')+'.png';
