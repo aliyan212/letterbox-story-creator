@@ -20,7 +20,10 @@ your browser — your cover image never leaves your device.
 2. Fill in the film title, year, stars, and the best line from your
    review. Set your Letterboxd username.
 3. Add the movie cover: tap the cover box to choose a file, drag and
-   drop it, or copy an image and paste with Ctrl/Cmd+V.
+   drop it, copy an image and paste with Ctrl/Cmd+V, or on mobile
+   copy the cover (long-press → Copy) and tap **Paste cover from
+   clipboard**. The page is responsive: on a phone the preview sits
+   on top and the form below it.
    - The main colour, second colour, and dark background are picked
      automatically from the cover.
    - Tap any colour swatch to use that colour as the main colour, or

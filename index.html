@@ -4,8 +4,12 @@
 <title>letterbox-story-creator</title>
 <style>
 body{font-family:system-ui,sans-serif;background:#14181c;color:#eef2f4;margin:0;padding:20px}
-.wrap{max-width:900px;margin:auto;display:grid;grid-template-columns:1fr 320px;gap:24px}
-@media(max-width:700px){.wrap{grid-template-columns:1fr}}
+*{box-sizing:border-box}
+.wrap{max-width:1060px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start}
+.preview{position:sticky;top:20px}
+@media(max-width:760px){body{padding:14px}.wrap{grid-template-columns:1fr;gap:18px}
+.preview{order:-1;position:static}.preview canvas{width:min(78vw,340px);display:block;margin:auto}
+button{min-height:54px}.drop{padding:24px 14px}.sw{width:48px;height:48px}h1{font-size:22px}}
 label{display:block;margin:14px 0 6px;color:#aebfc7;font-size:14px}
 input,textarea,select{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #33404a;background:#1d242b;color:#fff;font-size:16px}
 button{margin-top:20px;width:100%;padding:16px;border:0;border-radius:999px;background:#00e054;color:#08130b;font-size:17px;font-weight:700;cursor:pointer}
@@ -42,6 +46,8 @@ Angels</textarea>
 <div class="drop" id="drop">Tap to choose the cover image,<br>drag &amp; drop it here, or paste it (Ctrl/Cmd+V)
 <img id="coverPreview" alt="" style="display:none"></div>
 <input type="file" id="coverFile" accept="image/*" style="display:none">
+<button class="secondary" id="pasteCover">Paste cover from clipboard</button>
+<p class="small" id="pasteNote">On mobile: copy the cover image first (long-press → Copy), then tap this button.</p>
 <div class="swatches" id="swatches"></div>
 <p class="small" id="colorNote">Upload a cover and the main colour, second colour and dark background set themselves. Tap a swatch to use it as the main colour. You can still adjust manually below.</p>
 <div class="row">
@@ -62,7 +68,7 @@ Angels</textarea>
 <button class="secondary" id="newFilm">New film (clear title, quote &amp; cover)</button>
 <p class="small">Your username, label and settings are remembered on this device. After a download, the number in the top label moves to the next one (01 → 02) so a top-10 set stays in order.</p>
 </div>
-<div><canvas id="c" width="1080" height="1920"></canvas></div>
+<div class="preview"><canvas id="c" width="1080" height="1920"></canvas></div>
 </div>
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d');
@@ -108,7 +114,8 @@ function draw(){
   const titleLines=$('title').value.split('\n');
   let titleSize=92;
   x.font='bold '+titleSize+'px system-ui,sans-serif';
-  while(titleSize>48&&Math.max(...titleLines.map(l=>x.measureText(l).width))>860){
+  const titleMax=(coverImg&&$('showCover').checked)?(1080-110-(+$('coverSize').value)-140):860;
+  while(titleSize>42&&Math.max(...titleLines.map(l=>x.measureText(l).width))>titleMax){
     titleSize-=6;x.font='bold '+titleSize+'px system-ui,sans-serif';
   }
   let y=610;
@@ -198,6 +205,22 @@ document.addEventListener('paste',e=>{
   const item=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith('image/'));
   if(item)loadCover(item.getAsFile());
 });
+$('pasteCover').onclick=async()=>{
+  if(!navigator.clipboard||!navigator.clipboard.read){
+    $('pasteNote').textContent='This browser does not allow clipboard images. Use the cover box above to choose the image instead.';return;
+  }
+  try{
+    const items=await navigator.clipboard.read();
+    for(const item of items){
+      const type=item.types.find(t=>t.startsWith('image/'));
+      if(type){loadCover(await item.getType(type));
+        $('pasteNote').textContent='Cover pasted from clipboard.';return;}
+    }
+    $('pasteNote').textContent='No image in the clipboard. Copy the cover image first, then tap again.';
+  }catch(e){
+    $('pasteNote').textContent='Clipboard access was blocked. Allow paste permission, or use the cover box above to choose the image.';
+  }
+};
 // remember the boring bits on this device
 const remembered=['username','label','pill','showCover','coverSize'];
 try{
